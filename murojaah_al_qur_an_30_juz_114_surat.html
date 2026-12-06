@@ -1,0 +1,1829 @@
+<!DOCTYPE html>
+<html lang="id" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Murojaah Mushaf — Hafalan Al-Qur'an Lengkap 30 Juz (114 Surat)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans untuk UI & Amiri / Scheherazade New untuk Mushaf Arab -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Tone.js untuk efek suara lembut tanpa eksternal audio URL -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        quran: ['"Amiri"', '"Scheherazade New"', 'serif'],
+                    },
+                    colors: {
+                        emerald: {
+                            850: '#064e3b',
+                            900: '#043927',
+                            950: '#02261a',
+                        },
+                        parchment: {
+                            50: '#fdfbf7',
+                            100: '#faf4e6',
+                            200: '#f3e7ce',
+                            300: '#e6d2ab',
+                        },
+                        gold: {
+                            400: '#eab308',
+                            500: '#d4af37',
+                            600: '#b48a1e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Kustomisasi gaya Mushaf dan Animasi */
+        body {
+            background-color: #f4f6f4;
+            background-image: radial-gradient(#d1dbd5 0.75px, transparent 0.75px);
+            background-size: 20px 20px;
+        }
+
+        .mushaf-paper {
+            background: linear-gradient(180deg, #fdfcf8 0%, #f9f5eb 100%);
+            box-shadow: 
+                0 12px 32px -6px rgba(4, 57, 39, 0.14),
+                inset 0 0 28px rgba(180, 138, 30, 0.08);
+            border: 2px solid #cbb78c;
+            position: relative;
+        }
+
+        /* Simulasi sisi jilid mushaf di tepi kiri seperti halaman Al-Qur'an cetak */
+        .mushaf-paper::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            width: 10px;
+            background: linear-gradient(90deg, rgba(15, 35, 28, 0.22) 0%, rgba(15, 35, 28, 0.04) 70%, transparent 100%);
+            border-top-left-radius: 1.35rem;
+            border-bottom-left-radius: 1.35rem;
+            pointer-events: none;
+        }
+
+        .mushaf-inner-frame {
+            border: 2px solid #bfa46f;
+            outline: 1px solid rgba(191, 164, 111, 0.45);
+            outline-offset: -5px;
+            border-radius: 0.75rem;
+            background-color: #fdfcf7;
+        }
+
+        /* Tata Letak Teks Rasm Utsmani Rata Kanan-Kiri Penuh (Mushaf Madinah) */
+        .arabic-text {
+            font-family: 'Scheherazade New', 'Amiri', serif;
+            direction: rtl;
+            unicode-bidi: isolate;
+            word-spacing: 0.06em;
+            letter-spacing: 0;
+            text-align: justify;
+            text-align-last: right;
+            text-justify: inter-word;
+            font-feature-settings: "liga" 1, "calt" 1, "mark" 1, "mkmk" 1, "cv01" 1;
+        }
+
+        /* Bingkai Halaman Mushaf Cetak yang Proporsional & Rapi */
+        .mushaf-uthmani-sheet {
+            max-width: 660px;
+            margin: 0 auto;
+            background: transparent;
+        }
+
+        /* Ukuran font Arab dinamis menyerupai kepadatan baris Mushaf Madinah */
+        .font-arab-sm { font-size: 1.55rem; line-height: 2.75rem; }
+        .font-arab-md { font-size: 1.95rem; line-height: 3.35rem; }
+        .font-arab-lg { font-size: 2.35rem; line-height: 3.95rem; }
+
+        @media (max-width: 640px) {
+            .font-arab-sm { font-size: 1.35rem; line-height: 2.45rem; }
+            .font-arab-md { font-size: 1.68rem; line-height: 2.95rem; }
+            .font-arab-lg { font-size: 2.05rem; line-height: 3.5rem; }
+        }
+
+        /* Ornamen Nomor Ayat Rosette Khas Mushaf Utsmani */
+        .ayah-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            width: 1.48em;
+            height: 1.48em;
+            font-family: 'Scheherazade New', 'Amiri', serif;
+            font-weight: 700;
+            color: #1c1917;
+            background: radial-gradient(circle, #fdfbf6 56%, rgba(191, 164, 111, 0.35) 100%);
+            border: 1.5px solid #8c6d2e;
+            box-shadow: 0 0 0 1.5px rgba(191, 164, 111, 0.35);
+            border-radius: 9999px;
+            margin: 0 0.22em;
+            font-size: 0.68em;
+            line-height: 1;
+            vertical-align: middle;
+            user-select: none;
+        }
+
+        /* Animasi Kata Baru Masuk ke Mushaf */
+        @keyframes wordAppear {
+            0% {
+                opacity: 0;
+                transform: translateY(8px) scale(0.95);
+                color: #059669;
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+                color: #1c1917;
+            }
+        }
+        .word-pop {
+            display: inline-block;
+            animation: wordAppear 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Animasi Getar Lembut Saat Salah */
+        @keyframes shakeGentle {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-6px); }
+            40% { transform: translateX(6px); }
+            60% { transform: translateX(-4px); }
+            80% { transform: translateX(4px); }
+        }
+        .animate-shake {
+            animation: shakeGentle 0.4s ease-in-out;
+        }
+
+        /* Animasi Floating Poin +10 */
+        @keyframes floatScore {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-28px) scale(1.15); }
+        }
+        .score-float {
+            animation: floatScore 0.85s ease-out forwards;
+        }
+
+        /* Custom Scrollbar untuk Mushaf */
+        .mushaf-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .mushaf-scroll::-webkit-scrollbar-track {
+            background: rgba(230, 210, 171, 0.25);
+            border-radius: 8px;
+        }
+        .mushaf-scroll::-webkit-scrollbar-thumb {
+            background: rgba(180, 138, 30, 0.45);
+            border-radius: 8px;
+        }
+        .mushaf-scroll::-webkit-scrollbar-thumb:hover {
+            background: rgba(180, 138, 30, 0.7);
+        }
+    </style>
+</head>
+<body class="text-stone-800 antialiased min-h-screen flex flex-col">
+
+    <!-- HEADER / NAVBAR -->
+    <header class="bg-emerald-900 text-white shadow-md sticky top-0 z-30 border-b border-emerald-800">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Logo & Judul -->
+            <div class="flex items-center gap-3 cursor-pointer" onclick="app.showDashboard()">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-yellow-600 flex items-center justify-center text-emerald-950 shadow-inner">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+                        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base sm:text-lg tracking-tight leading-tight">Murojaah Mushaf</h1>
+                    <p class="text-xs text-emerald-200">Sambung Kata Hafalan Lengkap 30 Juz</p>
+                </div>
+            </div>
+
+            <!-- Statistik Global & Pengaturan Cepat -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Info Pengguna Aktif & Tombol Keluar -->
+                <div id="user-badge-container" class="hidden items-center gap-2 bg-emerald-950/80 border border-emerald-700/70 px-3 py-1.5 rounded-xl">
+                    <div class="w-5 h-5 rounded-full bg-amber-400 text-emerald-950 font-bold text-xs flex items-center justify-center uppercase" id="user-avatar-initial">U</div>
+                    <span id="header-username" class="text-xs font-semibold text-white max-w-[90px] sm:max-w-[120px] truncate">User</span>
+                    <button onclick="app.logoutUser()" title="Keluar Akun" class="ml-1 text-[11px] text-rose-300 hover:text-rose-200 font-semibold underline cursor-pointer">
+                        Keluar
+                    </button>
+                </div>
+
+                <!-- Total Poin Akumulasi -->
+                <div class="bg-emerald-950/70 border border-emerald-700/70 px-3 py-1.5 rounded-xl flex items-center gap-2">
+                    <span class="text-amber-400 text-sm">★</span>
+                    <div class="text-xs">
+                        <span class="text-emerald-300 hidden sm:inline">Total Poin: </span>
+                        <span id="global-score" class="font-bold text-amber-300 text-sm">0</span>
+                    </div>
+                </div>
+
+                <!-- Progres Surat Selesai -->
+                <div class="bg-emerald-950/70 border border-emerald-700/70 px-3 py-1.5 rounded-xl flex items-center gap-2">
+                    <span class="text-emerald-400 text-sm">✓</span>
+                    <div class="text-xs">
+                        <span class="text-emerald-300 hidden sm:inline">Selesai: </span>
+                        <span id="global-completed" class="font-bold text-white text-sm">0/114</span>
+                    </div>
+                </div>
+
+                <!-- Tombol Toggle Suara -->
+                <button id="btn-sound" onclick="app.toggleSound()" title="Suara Efek" class="p-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-emerald-100 transition border border-emerald-700">
+                    <svg id="icon-sound-on" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                    </svg>
+                    <svg id="icon-sound-off" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 hidden text-rose-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <line x1="23" y1="9" x2="17" y2="15"></line>
+                        <line x1="17" y1="9" x2="23" y2="15"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- KONTEN UTAMA -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5 sm:py-7">
+
+        <!-- ========================================================= -->
+        <!-- VIEW 0: HALAMAN MASUK & BUAT AKUN (USERNAME & PASSWORD)   -->
+        <!-- ========================================================= -->
+        <section id="view-auth" class="max-w-md mx-auto my-4 sm:my-8">
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-xl border border-stone-200/90 space-y-6">
+                <div class="text-center space-y-2">
+                    <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-emerald-700 to-emerald-950 text-amber-300 flex items-center justify-center text-2xl shadow-md">
+                        ۞
+                    </div>
+                    <h2 id="auth-title" class="text-xl sm:text-2xl font-bold text-stone-800">Masuk ke Akun Murojaah</h2>
+                    <p id="auth-subtitle" class="text-xs sm:text-sm text-stone-500">
+                        Gunakan username dan password Anda untuk melanjutkan progres hafalan.
+                    </p>
+                </div>
+
+                <!-- Tab Switcher Masuk / Daftar -->
+                <div class="grid grid-cols-2 gap-1.5 bg-stone-100 p-1 rounded-2xl border border-stone-200">
+                    <button type="button" id="auth-tab-login" onclick="app.switchAuthMode('login')"
+                        class="py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-emerald-900 shadow-xs transition cursor-pointer">
+                        Masuk
+                    </button>
+                    <button type="button" id="auth-tab-register" onclick="app.switchAuthMode('register')"
+                        class="py-2 rounded-xl text-xs sm:text-sm font-semibold text-stone-600 hover:text-stone-900 transition cursor-pointer">
+                        Buat Akun Baru
+                    </button>
+                </div>
+
+                <!-- Pesan Error / Sukses Auth -->
+                <div id="auth-alert" class="hidden px-4 py-3 rounded-xl text-xs font-medium border"></div>
+
+                <!-- Form Username & Password -->
+                <form id="auth-form" onsubmit="app.handleAuthSubmit(event)" class="space-y-4">
+                    <div>
+                        <label for="auth-username" class="block text-xs font-semibold text-stone-700 mb-1.5">Username</label>
+                        <input type="text" id="auth-username" required minlength="3" maxlength="24" autocomplete="username"
+                            placeholder="Masukkan username (tanpa spasi)"
+                            class="w-full px-4 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-sm text-stone-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                    </div>
+
+                    <div>
+                        <label for="auth-password" class="block text-xs font-semibold text-stone-700 mb-1.5">Password</label>
+                        <input type="password" id="auth-password" required minlength="4" autocomplete="current-password"
+                            placeholder="Masukkan password (minimal 4 karakter)"
+                            class="w-full px-4 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-sm text-stone-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                    </div>
+
+                    <div id="auth-confirm-wrapper" class="hidden">
+                        <label for="auth-confirm-password" class="block text-xs font-semibold text-stone-700 mb-1.5">Konfirmasi Password</label>
+                        <input type="password" id="auth-confirm-password" minlength="4" autocomplete="new-password"
+                            placeholder="Ulangi password Anda"
+                            class="w-full px-4 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-sm text-stone-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                    </div>
+
+                    <button type="submit" id="auth-submit-btn"
+                        class="w-full py-3 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition cursor-pointer">
+                        Masuk & Lanjutkan Hafalan →
+                    </button>
+                </form>
+
+                <!-- Daftar Akun Tersimpan di Perangkat (Quick Switch) -->
+                <div id="saved-accounts-box" class="hidden pt-3 border-t border-stone-200 space-y-2">
+                    <div class="text-[11px] font-semibold text-stone-500">Akun yang pernah dibuat di perangkat ini:</div>
+                    <div id="saved-accounts-list" class="flex flex-wrap gap-1.5"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- VIEW 1: DAFTAR SURAT (JUZ 1 - JUZ 30)                     -->
+        <!-- ========================================================= -->
+        <section id="view-dashboard" class="hidden space-y-6">
+            <!-- Banner Sambutan & Filter -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-stone-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div>
+                    <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 mb-2">
+                        Mushaf Lengkap 30 Juz • 114 Surat
+                    </span>
+                    <h2 class="text-xl sm:text-2xl font-bold text-stone-800">Pilih Surat untuk Murojaah</h2>
+                    <p class="text-sm text-stone-500 mt-1">
+                        Susun potongan ayat secara berurutan dari awal hingga akhir surat untuk menguji ketajaman hafalan Anda.
+                    </p>
+                </div>
+
+                <!-- Pilihan Filter Juz (Semua Juz atau Dropdown Juz 1–30) -->
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <button id="tab-juz-all" onclick="app.setJuzFilter('all')" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition bg-emerald-800 text-white shadow-sm">
+                        Semua Juz <span class="opacity-80">(114)</span>
+                    </button>
+
+                    <select id="select-juz" onchange="app.setJuzFilter(this.value === 'all' ? 'all' : Number(this.value))"
+                        aria-label="Pilih Juz 1 sampai 30"
+                        class="px-3.5 py-2.5 bg-white border border-stone-300 rounded-xl text-xs sm:text-sm font-semibold text-stone-700 focus:outline-none focus:ring-2 focus:ring-emerald-600 shadow-xs cursor-pointer">
+                        <option value="all">Pilih Juz (1–30)...</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Bar Pencarian & Filter Status -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                <div class="relative flex-1 max-w-md">
+                    <input type="text" id="search-surah" oninput="app.renderSurahGrid()" placeholder="Cari nama atau nomor surat (misal: Al-Baqarah, Yasin, 18)..."
+                        class="w-full pl-10 pr-4 py-2.5 bg-white border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-transparent shadow-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-stone-400 absolute left-3.5 top-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                </div>
+
+                <div class="flex items-center gap-2 text-xs">
+                    <button id="status-filter-all" onclick="app.setStatusFilter('all')" class="px-3 py-2 rounded-xl border border-emerald-600 bg-emerald-50 text-emerald-900 font-semibold transition">
+                        Semua Status
+                    </button>
+                    <button id="status-filter-done" onclick="app.setStatusFilter('done')" class="inline-flex items-center gap-1.5 bg-white hover:bg-stone-50 px-3 py-2 rounded-xl border border-stone-200 text-stone-600 font-medium transition">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Selesai
+                    </button>
+                    <button id="status-filter-todo" onclick="app.setStatusFilter('todo')" class="inline-flex items-center gap-1.5 bg-white hover:bg-stone-50 px-3 py-2 rounded-xl border border-stone-200 text-stone-600 font-medium transition">
+                        <span class="w-2.5 h-2.5 rounded-full bg-stone-300"></span> Belum
+                    </button>
+                </div>
+            </div>
+
+            <!-- Grid Kartu Daftar Surat -->
+            <div id="surah-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                <!-- Daftar surat diisi otomatis oleh JavaScript -->
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- VIEW 2: MODAL PENGATURAN MODE SESI                        -->
+        <!-- ========================================================= -->
+        <div id="modal-session-setup" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/60 backdrop-blur-xs p-4">
+            <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-stone-200 space-y-5 relative">
+                <button onclick="app.closeSetupModal()" aria-label="Tutup modal" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center transition">
+                    ✕
+                </button>
+
+                <div>
+                    <span id="setup-juz-badge" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 mb-1.5">
+                        Juz 30 • Surat ke-78
+                    </span>
+                    <h3 id="setup-surah-title" class="text-xl font-bold text-stone-800">Surat An-Naba'</h3>
+                    <p id="setup-surah-meta" class="text-xs text-stone-500 mt-0.5">40 Ayat • Makkiyah • "Berita Besar"</p>
+                </div>
+
+                <!-- Pilihan Metode Penggalan Murojaah (Per Kata vs Per Ayat) -->
+                <div class="space-y-2">
+                    <label class="block text-xs font-semibold text-stone-600">Pilih Metode Penggalan Hafalan:</label>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button type="button" id="granularity-btn-word" onclick="app.setGranularity('word')"
+                            class="p-3 rounded-2xl border-2 border-emerald-700 bg-emerald-50/80 text-left transition cursor-pointer">
+                            <div class="flex items-center justify-between">
+                                <span class="font-bold text-xs sm:text-sm text-emerald-900">Per Kata</span>
+                                <span id="granularity-check-word" class="text-emerald-700 text-xs font-bold">●</span>
+                            </div>
+                            <p class="text-[11px] text-stone-600 mt-0.5">Susun kata demi kata secara detail</p>
+                        </button>
+
+                        <button type="button" id="granularity-btn-ayah" onclick="app.setGranularity('ayah')"
+                            class="p-3 rounded-2xl border-2 border-stone-200 bg-white hover:border-emerald-300 text-left transition cursor-pointer">
+                            <div class="flex items-center justify-between">
+                                <span class="font-bold text-xs sm:text-sm text-stone-800">Per Ayat</span>
+                                <span id="granularity-check-ayah" class="text-stone-300 text-xs font-bold">○</span>
+                            </div>
+                            <p class="text-[11px] text-stone-500 mt-0.5">Sambung satu ayat utuh berurutan</p>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <!-- Opsi 1: Surat Penuh -->
+                    <button onclick="app.startSurahSession('full')" class="w-full p-4 rounded-2xl bg-emerald-800 hover:bg-emerald-700 text-white text-left transition shadow-sm flex items-center justify-between group">
+                        <div>
+                            <div class="font-bold text-sm sm:text-base">Mulai Surat Penuh</div>
+                            <div id="setup-full-desc" class="text-xs text-emerald-200 mt-0.5">Ayat 1 sampai 40 (40 ayat penuh)</div>
+                        </div>
+                        <span class="text-lg group-hover:translate-x-1 transition">→</span>
+                    </button>
+
+                    <!-- Opsi 2: Per Halaman / Bagian Ayat (Muncul jika surat > 15 ayat) -->
+                    <div id="setup-parts-container" class="space-y-2 pt-1 hidden">
+                        <div class="text-xs font-medium text-stone-500">Atau latihan bertahap per bagian (±15 ayat):</div>
+                        <div id="setup-parts-list" class="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1">
+                            <!-- Tombol bagian ayat diisi JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- VIEW 3: ARENA MUROJAAH MUSHAF                             -->
+        <!-- ========================================================= -->
+        <section id="view-game" class="hidden space-y-4">
+            <!-- Bar Navigasi Atas Sesi -->
+            <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-stone-200 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <button onclick="app.confirmBackToDashboard()" class="px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs sm:text-sm font-semibold transition">
+                        ← Kembali
+                    </button>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h2 id="game-surah-name" class="font-bold text-stone-800 text-base sm:text-lg">Al-Fatihah</h2>
+                            <span id="game-range-badge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Ayat 1–7</span>
+                        </div>
+                        <p id="game-progress-text" class="text-xs text-stone-500">Ayat 1 dari 7 • 0% selesai</p>
+                    </div>
+                </div>
+
+                <!-- Skor Sesi & Pengaturan Font Arab -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <div class="relative bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
+                        <span class="text-amber-500 text-sm">★</span>
+                        <span class="text-xs text-stone-600">Poin Sesi:</span>
+                        <span id="session-score" class="font-bold text-emerald-800 text-sm">0</span>
+                        <div id="score-animation-anchor" class="absolute -top-3 right-2 pointer-events-none"></div>
+                    </div>
+
+                    <div class="inline-flex items-center bg-stone-100 p-1 rounded-xl border border-stone-200" title="Ukuran Huruf Arab">
+                        <button id="font-btn-sm" onclick="app.setArabicFontSize('sm')" class="px-2 py-1 text-xs font-bold rounded-lg text-stone-600 hover:text-stone-900">ع-</button>
+                        <button id="font-btn-md" onclick="app.setArabicFontSize('md')" class="px-2.5 py-1 text-sm font-bold rounded-lg bg-white text-emerald-800 shadow-xs">ع</button>
+                        <button id="font-btn-lg" onclick="app.setArabicFontSize('lg')" class="px-2 py-1 text-xs font-bold rounded-lg text-stone-600 hover:text-stone-900">ع+</button>
+                    </div>
+                </div>
+
+                <!-- Progress Bar Sesi -->
+                <div class="w-full bg-stone-100 h-2 rounded-full overflow-hidden">
+                    <div id="game-progress-bar" class="bg-gradient-to-r from-emerald-600 to-amber-500 h-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Lembar Mushaf Al-Qur'an -->
+            <div class="mushaf-paper rounded-3xl p-4 sm:p-6">
+                <div class="mushaf-inner-frame p-4 sm:p-6">
+                    <!-- Loading & Error State -->
+                    <div id="mushaf-loading" class="py-16 text-center space-y-3">
+                        <div class="w-10 h-10 border-4 border-emerald-200 border-t-emerald-700 rounded-full animate-spin mx-auto"></div>
+                        <p class="text-sm text-stone-600 font-medium">Memuat ayat-ayat Al-Qur'an...</p>
+                    </div>
+
+                    <div id="mushaf-error" class="hidden py-12 text-center space-y-3">
+                        <p id="mushaf-error-msg" class="text-sm text-rose-700 font-medium">Gagal memuat data surat.</p>
+                        <button onclick="app.retryFetchSurah()" class="px-4 py-2 rounded-xl bg-emerald-800 text-white text-xs font-semibold hover:bg-emerald-700 transition">
+                            Coba Muat Ulang
+                        </button>
+                    </div>
+
+                    <!-- Konten Mushaf Aktif -->
+                    <div id="mushaf-content-wrapper" class="hidden space-y-3">
+                        <!-- Header Ornamen Surat -->
+                        <div class="max-w-[660px] mx-auto flex items-center justify-between bg-parchment-200/80 border border-amber-600/40 rounded-xl px-4 py-2 text-emerald-950">
+                            <span id="mushaf-juz-label" class="text-xs font-bold bg-white/90 px-2.5 py-0.5 rounded-md border border-amber-500/40">Juz 30</span>
+                            <h3 id="mushaf-arabic-title" class="font-quran text-2xl sm:text-3xl font-bold text-emerald-950">الْفَاتِحَةِ</h3>
+                            <span id="mushaf-ayah-count" class="text-xs font-bold bg-white/90 px-2.5 py-0.5 rounded-md border border-amber-500/40">7 Ayat</span>
+                        </div>
+
+                        <!-- Basmalah Tetap di Header -->
+                        <div id="mushaf-basmalah" class="max-w-[660px] mx-auto text-center font-quran text-2xl sm:text-3xl text-stone-900 py-1 select-none">
+                            بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
+                        </div>
+
+                        <!-- Area Teks Ayat yang Tersusun (Tata Letak Rasm Utsmani) -->
+                        <div id="mushaf-ayah-container" class="arabic-text mushaf-uthmani-sheet font-arab-md text-stone-900 min-h-[220px] max-h-[390px] overflow-y-auto mushaf-scroll px-2 sm:px-4 py-1">
+                            <span id="mushaf-cursor" class="inline-block w-2 h-5 bg-emerald-700/40 rounded-xs animate-pulse align-middle mx-1"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel Pilihan Potongan Kata & Bantuan -->
+            <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-stone-200 space-y-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span id="current-ayah-indicator" class="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
+                        Menyusun Ayat ke-1
+                    </span>
+
+                    <div class="flex items-center gap-2">
+                        <button id="btn-audio-ayah" onclick="app.playCurrentAyahAudio()" class="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold transition flex items-center gap-1.5">
+                            🔊 Dengar Ayat
+                        </button>
+                        <button onclick="app.useHint()" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold transition flex items-center gap-1.5">
+                            💡 Petunjuk
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Banner Warning / Feedback -->
+                <div id="feedback-banner" class="min-h-[44px] flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl border bg-white border-stone-200 text-stone-600 text-sm transition-all">
+                    <div class="flex items-center gap-2.5">
+                        <span id="feedback-icon">💡</span>
+                        <span id="feedback-text" class="font-medium text-stone-600 text-xs sm:text-sm">Pilih potongan kata lanjutan ayat yang tepat di bawah ini.</span>
+                    </div>
+                </div>
+
+                <div id="word-options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3" dir="rtl">
+                    <!-- 4 Tombol Pilihan Kata Arab di-render di sini -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- VIEW 4: LAYAR SELESAI SURAT / BAGIAN                      -->
+        <!-- ========================================================= -->
+        <section id="view-complete" class="hidden max-w-xl mx-auto">
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-xl border border-amber-200/80 text-center space-y-6 relative overflow-hidden">
+                <!-- Dekorasi Atas -->
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-emerald-600 to-emerald-900 text-amber-300 flex items-center justify-center text-3xl shadow-lg">
+                    ۞
+                </div>
+
+                <div class="space-y-2">
+                    <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                        Murojaah Selesai!
+                    </span>
+                    <h2 id="complete-title" class="text-2xl sm:text-3xl font-bold text-stone-800">
+                        Alhamdulillah, Surat An-Naba' Selesai!
+                    </h2>
+                    <p id="complete-subtitle" class="text-sm text-stone-500">
+                        Semoga hafalan Anda semakin mutqin dan diberkahi Allah SWT.
+                    </p>
+                </div>
+
+                <!-- Statistik Sesi -->
+                <div class="grid grid-cols-3 gap-3 bg-parchment-100 p-4 rounded-2xl border border-parchment-300">
+                    <div>
+                        <div class="text-xs text-stone-500">Poin Didapat</div>
+                        <div id="complete-score" class="text-xl sm:text-2xl font-bold text-emerald-800 mt-0.5">+120</div>
+                    </div>
+                    <div class="border-x border-parchment-300">
+                        <div class="text-xs text-stone-500">Akurasi</div>
+                        <div id="complete-accuracy" class="text-xl sm:text-2xl font-bold text-amber-600 mt-0.5">96%</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-stone-500">Salah Pilih</div>
+                        <div id="complete-mistakes" class="text-xl sm:text-2xl font-bold text-stone-700 mt-0.5">1x</div>
+                    </div>
+                </div>
+
+                <!-- Tombol Aksi -->
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+                    <button onclick="app.replayCurrentSession()" class="w-full sm:w-auto px-5 py-3 rounded-xl border border-stone-300 hover:bg-stone-100 text-stone-700 font-semibold text-sm transition">
+                        ↻ Ulangi Lagi
+                    </button>
+                    <button id="btn-next-surah" onclick="app.startNextSurah()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white font-semibold text-sm shadow-md transition">
+                        Lanjut Surat Berikutnya →
+                    </button>
+                </div>
+
+                <div>
+                    <button onclick="app.showDashboard()" class="text-xs text-stone-400 hover:text-emerald-700 underline">
+                        Kembali ke Daftar Surat Al-Qur'an (114 Surat)
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER SEDERHANA -->
+    <footer class="text-center py-4 text-xs text-stone-400 border-t border-stone-200/60 mt-auto">
+        Teks Al-Qur'an Rasm Utsmani bersumber dari <span class="font-medium text-stone-500">Al-Qur'an Cloud API</span> • Progres tersimpan otomatis di perangkat Anda
+    </footer>
+
+    <!-- ELEMEN AUDIO TERSEMBUNYI UNTUK MURATTAL PER AYAT -->
+    <audio id="quran-audio-player" preload="none"></audio>
+
+    <script>
+        /**
+         * DATA MASTER LENGKAP 114 SURAT AL-QUR'AN (JUZ 1 - JUZ 30)
+         * Properti `juzs` mencatat seluruh Juz yang memuat surat tersebut agar filter per Juz 100% akurat.
+         */
+        const SURAH_LIST = [
+            { number: 1, juzs: [1], name: "Al-Fatihah", arabic: "الْفَاتِحَةِ", ayahs: 7, type: "Makkiyah", meaning: "Pembukaan" },
+            { number: 2, juzs: [1, 2, 3], name: "Al-Baqarah", arabic: "الْبَقَرَةِ", ayahs: 286, type: "Madaniyah", meaning: "Sapi Betina" },
+            { number: 3, juzs: [3, 4], name: "Ali 'Imran", arabic: "آلِ عِمْرَانَ", ayahs: 200, type: "Madaniyah", meaning: "Keluarga Imran" },
+            { number: 4, juzs: [4, 5, 6], name: "An-Nisa'", arabic: "النِّسَاءِ", ayahs: 176, type: "Madaniyah", meaning: "Wanita" },
+            { number: 5, juzs: [6, 7], name: "Al-Ma'idah", arabic: "الْمَائِدَةِ", ayahs: 120, type: "Madaniyah", meaning: "Hidangan" },
+            { number: 6, juzs: [7, 8], name: "Al-An'am", arabic: "الْأَنْعَامِ", ayahs: 165, type: "Makkiyah", meaning: "Binatang Ternak" },
+            { number: 7, juzs: [8, 9], name: "Al-A'raf", arabic: "الْأَعْرَافِ", ayahs: 206, type: "Makkiyah", meaning: "Tempat Tertinggi" },
+            { number: 8, juzs: [9, 10], name: "Al-Anfal", arabic: "الْأَنْفَالِ", ayahs: 75, type: "Madaniyah", meaning: "Harta Rampasan Perang" },
+            { number: 9, juzs: [10, 11], name: "At-Taubah", arabic: "التَّوْبَةِ", ayahs: 129, type: "Madaniyah", meaning: "Pengampunan" },
+            { number: 10, juzs: [11], name: "Yunus", arabic: "يُونُسَ", ayahs: 109, type: "Makkiyah", meaning: "Nabi Yunus" },
+            { number: 11, juzs: [11, 12], name: "Hud", arabic: "هُودٍ", ayahs: 123, type: "Makkiyah", meaning: "Nabi Hud" },
+            { number: 12, juzs: [12, 13], name: "Yusuf", arabic: "يُوسُفَ", ayahs: 111, type: "Makkiyah", meaning: "Nabi Yusuf" },
+            { number: 13, juzs: [13], name: "Ar-Ra'd", arabic: "الرَّعْدِ", ayahs: 43, type: "Madaniyah", meaning: "Guruh" },
+            { number: 14, juzs: [13], name: "Ibrahim", arabic: "إِبْرَاهِيمَ", ayahs: 52, type: "Makkiyah", meaning: "Nabi Ibrahim" },
+            { number: 15, juzs: [14], name: "Al-Hijr", arabic: "الْحِجْرِ", ayahs: 99, type: "Makkiyah", meaning: "Negeri Al-Hijr" },
+            { number: 16, juzs: [14], name: "An-Nahl", arabic: "النَّحْلِ", ayahs: 128, type: "Makkiyah", meaning: "Lebah" },
+            { number: 17, juzs: [15], name: "Al-Isra'", arabic: "الْإِسْرَاءِ", ayahs: 111, type: "Makkiyah", meaning: "Perjalanan Malam" },
+            { number: 18, juzs: [15, 16], name: "Al-Kahfi", arabic: "الْكَهْفِ", ayahs: 110, type: "Makkiyah", meaning: "Penghuni Gua" },
+            { number: 19, juzs: [16], name: "Maryam", arabic: "مَرْيَمَ", ayahs: 98, type: "Makkiyah", meaning: "Maryam" },
+            { number: 20, juzs: [16], name: "Taha", arabic: "طٰهٰ", ayahs: 135, type: "Makkiyah", meaning: "Taha" },
+            { number: 21, juzs: [17], name: "Al-Anbiya'", arabic: "الْأَنْبِيَاءِ", ayahs: 112, type: "Makkiyah", meaning: "Para Nabi" },
+            { number: 22, juzs: [17], name: "Al-Hajj", arabic: "الْحَجِّ", ayahs: 78, type: "Madaniyah", meaning: "Haji" },
+            { number: 23, juzs: [18], name: "Al-Mu'minun", arabic: "الْمُؤْمِنُونَ", ayahs: 118, type: "Makkiyah", meaning: "Orang-orang Mukmin" },
+            { number: 24, juzs: [18], name: "An-Nur", arabic: "النُّورِ", ayahs: 64, type: "Madaniyah", meaning: "Cahaya" },
+            { number: 25, juzs: [18, 19], name: "Al-Furqan", arabic: "الْفُرْقَانِ", ayahs: 77, type: "Makkiyah", meaning: "Pembeda" },
+            { number: 26, juzs: [19], name: "Asy-Syu'ara'", arabic: "الشُّعَرَاءِ", ayahs: 227, type: "Makkiyah", meaning: "Para Penyair" },
+            { number: 27, juzs: [19, 20], name: "An-Naml", arabic: "النَّمْلِ", ayahs: 93, type: "Makkiyah", meaning: "Semut" },
+            { number: 28, juzs: [20], name: "Al-Qasas", arabic: "الْقَصَصِ", ayahs: 88, type: "Makkiyah", meaning: "Kisah-kisah" },
+            { number: 29, juzs: [20, 21], name: "Al-'Ankabut", arabic: "الْعَنْكَبُوتِ", ayahs: 69, type: "Makkiyah", meaning: "Laba-laba" },
+            { number: 30, juzs: [21], name: "Ar-Rum", arabic: "الرُّومِ", ayahs: 60, type: "Makkiyah", meaning: "Bangsa Romawi" },
+            { number: 31, juzs: [21], name: "Luqman", arabic: "لُقْمَانَ", ayahs: 34, type: "Makkiyah", meaning: "Luqman" },
+            { number: 32, juzs: [21], name: "As-Sajdah", arabic: "السَّجْدَةِ", ayahs: 30, type: "Makkiyah", meaning: "Sajdah" },
+            { number: 33, juzs: [21, 22], name: "Al-Ahzab", arabic: "الْأَحْزَابِ", ayahs: 73, type: "Madaniyah", meaning: "Golongan yang Bersekutu" },
+            { number: 34, juzs: [22], name: "Saba'", arabic: "سَبَإٍ", ayahs: 54, type: "Makkiyah", meaning: "Kaum Saba'" },
+            { number: 35, juzs: [22], name: "Fatir", arabic: "فَاطِرٍ", ayahs: 45, type: "Makkiyah", meaning: "Pencipta" },
+            { number: 36, juzs: [22, 23], name: "Yasin", arabic: "يٰسٓ", ayahs: 83, type: "Makkiyah", meaning: "Yasin" },
+            { number: 37, juzs: [23], name: "As-Saffat", arabic: "الصَّافَّاتِ", ayahs: 182, type: "Makkiyah", meaning: "Barisan-barisan" },
+            { number: 38, juzs: [23], name: "Sad", arabic: "صٓ", ayahs: 88, type: "Makkiyah", meaning: "Sad" },
+            { number: 39, juzs: [23, 24], name: "Az-Zumar", arabic: "الزُّمَرِ", ayahs: 75, type: "Makkiyah", meaning: "Rombongan-rombongan" },
+            { number: 40, juzs: [24], name: "Ghafir", arabic: "غَافِرٍ", ayahs: 85, type: "Makkiyah", meaning: "Yang Mengampuni" },
+            { number: 41, juzs: [24, 25], name: "Fussilat", arabic: "فُصِّلَتْ", ayahs: 54, type: "Makkiyah", meaning: "Yang Dijelaskan" },
+            { number: 42, juzs: [25], name: "Asy-Syura", arabic: "الشُّورَىٰ", ayahs: 53, type: "Makkiyah", meaning: "Musyawarah" },
+            { number: 43, juzs: [25], name: "Az-Zukhruf", arabic: "الزُّخْرُفِ", ayahs: 89, type: "Makkiyah", meaning: "Perhiasan" },
+            { number: 44, juzs: [25], name: "Ad-Dukhan", arabic: "الدُّخَانِ", ayahs: 59, type: "Makkiyah", meaning: "Kabut" },
+            { number: 45, juzs: [25], name: "Al-Jasiyah", arabic: "الْجَاثِيَةِ", ayahs: 37, type: "Makkiyah", meaning: "Yang Bertekuk Lutut" },
+            { number: 46, juzs: [26], name: "Al-Ahqaf", arabic: "الْأَحْقَافِ", ayahs: 35, type: "Makkiyah", meaning: "Bukit-bukit Pasir" },
+            { number: 47, juzs: [26], name: "Muhammad", arabic: "مُحَمَّدٍ", ayahs: 38, type: "Madaniyah", meaning: "Nabi Muhammad" },
+            { number: 48, juzs: [26], name: "Al-Fath", arabic: "الْفَتْحِ", ayahs: 29, type: "Madaniyah", meaning: "Kemenangan" },
+            { number: 49, juzs: [26], name: "Al-Hujurat", arabic: "الْحُجُرَاتِ", ayahs: 18, type: "Madaniyah", meaning: "Kamar-kamar" },
+            { number: 50, juzs: [26], name: "Qaf", arabic: "قٓ", ayahs: 45, type: "Makkiyah", meaning: "Qaf" },
+            { number: 51, juzs: [26, 27], name: "Az-Zariyat", arabic: "الذَّارِيَاتِ", ayahs: 60, type: "Makkiyah", meaning: "Angin yang Menerbangkan" },
+            { number: 52, juzs: [27], name: "At-Tur", arabic: "الطُّورِ", ayahs: 49, type: "Makkiyah", meaning: "Bukit Tur" },
+            { number: 53, juzs: [27], name: "An-Najm", arabic: "النَّجْمِ", ayahs: 62, type: "Makkiyah", meaning: "Bintang" },
+            { number: 54, juzs: [27], name: "Al-Qamar", arabic: "الْقَمَرِ", ayahs: 55, type: "Makkiyah", meaning: "Bulan" },
+            { number: 55, juzs: [27], name: "Ar-Rahman", arabic: "الرَّحْمَٰنِ", ayahs: 78, type: "Madaniyah", meaning: "Yang Maha Pemurah" },
+            { number: 56, juzs: [27], name: "Al-Waqi'ah", arabic: "الْوَاقِعَةِ", ayahs: 96, type: "Makkiyah", meaning: "Hari Kiamat" },
+            { number: 57, juzs: [27], name: "Al-Hadid", arabic: "الْحَدِيدِ", ayahs: 29, type: "Madaniyah", meaning: "Besi" },
+            { number: 58, juzs: [28], name: "Al-Mujadilah", arabic: "الْمُجَادِلَةِ", ayahs: 22, type: "Madaniyah", meaning: "Wanita yang Mengajukan Gugatan" },
+            { number: 59, juzs: [28], name: "Al-Hasyr", arabic: "الْحَشْرِ", ayahs: 24, type: "Madaniyah", meaning: "Pengusiran" },
+            { number: 60, juzs: [28], name: "Al-Mumtahanah", arabic: "الْمُمْتَحَنَةِ", ayahs: 13, type: "Madaniyah", meaning: "Wanita yang Diuji" },
+            { number: 61, juzs: [28], name: "As-Saff", arabic: "الصَّفِّ", ayahs: 14, type: "Madaniyah", meaning: "Barisan" },
+            { number: 62, juzs: [28], name: "Al-Jumu'ah", arabic: "الْجُمُعَةِ", ayahs: 11, type: "Madaniyah", meaning: "Hari Jum'at" },
+            { number: 63, juzs: [28], name: "Al-Munafiqun", arabic: "الْمُنَافِقُونَ", ayahs: 11, type: "Madaniyah", meaning: "Orang-orang Munafik" },
+            { number: 64, juzs: [28], name: "At-Tagabun", arabic: "التَّغَابُنِ", ayahs: 18, type: "Madaniyah", meaning: "Hari Dinampakkan Kesalahan" },
+            { number: 65, juzs: [28], name: "At-Talaq", arabic: "الطَّلَاقِ", ayahs: 12, type: "Madaniyah", meaning: "Talak" },
+            { number: 66, juzs: [28], name: "At-Tahrim", arabic: "التَّحْرِيمِ", ayahs: 12, type: "Madaniyah", meaning: "Mengharamkan" },
+            // JUZ 29 (11 Surat)
+            { number: 67, juzs: [29], name: "Al-Mulk", arabic: "الْمُلْكِ", ayahs: 30, type: "Makkiyah", meaning: "Kerajaan" },
+            { number: 68, juzs: [29], name: "Al-Qalam", arabic: "الْقَلَمِ", ayahs: 52, type: "Makkiyah", meaning: "Pena" },
+            { number: 69, juzs: [29], name: "Al-Haqqah", arabic: "الْحَاقَّةِ", ayahs: 52, type: "Makkiyah", meaning: "Hari Kiamat" },
+            { number: 70, juzs: [29], name: "Al-Ma'arij", arabic: "الْمَعَارِجِ", ayahs: 44, type: "Makkiyah", meaning: "Tempat Naik" },
+            { number: 71, juzs: [29], name: "Nuh", arabic: "نُوحٍ", ayahs: 28, type: "Makkiyah", meaning: "Nabi Nuh" },
+            { number: 72, juzs: [29], name: "Al-Jinn", arabic: "الْجِنِّ", ayahs: 28, type: "Makkiyah", meaning: "Jin" },
+            { number: 73, juzs: [29], name: "Al-Muzzammil", arabic: "الْمُزَّمِّلِ", ayahs: 20, type: "Makkiyah", meaning: "Orang yang Berselimut" },
+            { number: 74, juzs: [29], name: "Al-Muddaththir", arabic: "الْمُدَّثِّرِ", ayahs: 56, type: "Makkiyah", meaning: "Orang yang Berkemul" },
+            { number: 75, juzs: [29], name: "Al-Qiyamah", arabic: "الْقِيَامَةِ", ayahs: 40, type: "Makkiyah", meaning: "Hari Kiamat" },
+            { number: 76, juzs: [29], name: "Al-Insan", arabic: "الْإِنْسَانِ", ayahs: 31, type: "Madaniyah", meaning: "Manusia" },
+            { number: 77, juzs: [29], name: "Al-Mursalat", arabic: "الْمُرْسَلَاتِ", ayahs: 50, type: "Makkiyah", meaning: "Malaikat yang Diutus" },
+            // JUZ 30 (37 Surat)
+            { number: 78, juzs: [30], name: "An-Naba'", arabic: "النَّبَإِ", ayahs: 40, type: "Makkiyah", meaning: "Berita Besar" },
+            { number: 79, juzs: [30], name: "An-Nazi'at", arabic: "النَّازِعَاتِ", ayahs: 46, type: "Makkiyah", meaning: "Malaikat yang Mencabut" },
+            { number: 80, juzs: [30], name: "'Abasa", arabic: "عَبَسَ", ayahs: 42, type: "Makkiyah", meaning: "Ia Bermuka Masam" },
+            { number: 81, juzs: [30], name: "At-Takwir", arabic: "التَّكْوِيرِ", ayahs: 29, type: "Makkiyah", meaning: "Menggulung" },
+            { number: 82, juzs: [30], name: "Al-Infitar", arabic: "الْانْفِطَارِ", ayahs: 19, type: "Makkiyah", meaning: "Terbelah" },
+            { number: 83, juzs: [30], name: "Al-Mutaffifin", arabic: "الْمُطَفِّفِينَ", ayahs: 36, type: "Makkiyah", meaning: "Orang-orang yang Curang" },
+            { number: 84, juzs: [30], name: "Al-Insyiqaq", arabic: "الْانْشِقَاقِ", ayahs: 25, type: "Makkiyah", meaning: "Terbelah" },
+            { number: 85, juzs: [30], name: "Al-Buruj", arabic: "الْبُرُوجِ", ayahs: 22, type: "Makkiyah", meaning: "Gugusan Bintang" },
+            { number: 86, juzs: [30], name: "At-Tariq", arabic: "الطَّارِقِ", ayahs: 17, type: "Makkiyah", meaning: "Yang Datang di Malam Hari" },
+            { number: 87, juzs: [30], name: "Al-A'la", arabic: "الْأَعْلَى", ayahs: 19, type: "Makkiyah", meaning: "Yang Paling Tinggi" },
+            { number: 88, juzs: [30], name: "Al-Ghasyiyah", arabic: "الْغَاشِيَةِ", ayahs: 26, type: "Makkiyah", meaning: "Hari Pembalasan" },
+            { number: 89, juzs: [30], name: "Al-Fajr", arabic: "الْفَجْرِ", ayahs: 30, type: "Makkiyah", meaning: "Fajar" },
+            { number: 90, juzs: [30], name: "Al-Balad", arabic: "الْبَلَدِ", ayahs: 20, type: "Makkiyah", meaning: "Negeri" },
+            { number: 91, juzs: [30], name: "Asy-Syams", arabic: "الشَّمْسِ", ayahs: 15, type: "Makkiyah", meaning: "Matahari" },
+            { number: 92, juzs: [30], name: "Al-Lail", arabic: "اللَّيْلِ", ayahs: 21, type: "Makkiyah", meaning: "Malam" },
+            { number: 93, juzs: [30], name: "Ad-Duha", arabic: "الضُّحَى", ayahs: 11, type: "Makkiyah", meaning: "Waktu Duha" },
+            { number: 94, juzs: [30], name: "Asy-Syarh", arabic: "الشَّرْحِ", ayahs: 8, type: "Makkiyah", meaning: "Kelapangan" },
+            { number: 95, juzs: [30], name: "At-Tin", arabic: "التِّينِ", ayahs: 8, type: "Makkiyah", meaning: "Buah Tin" },
+            { number: 96, juzs: [30], name: "Al-'Alaq", arabic: "الْعَلَقِ", ayahs: 19, type: "Makkiyah", meaning: "Segumpal Darah" },
+            { number: 97, juzs: [30], name: "Al-Qadr", arabic: "الْقَدْرِ", ayahs: 5, type: "Makkiyah", meaning: "Kemuliaan" },
+            { number: 98, juzs: [30], name: "Al-Bayyinah", arabic: "الْبَيِّنَةِ", ayahs: 8, type: "Madaniyah", meaning: "Bukti yang Nyata" },
+            { number: 99, juzs: [30], name: "Az-Zalzalah", arabic: "الزَّلْزَلَةِ", ayahs: 8, type: "Madaniyah", meaning: "Kegoncangan" },
+            { number: 100, juzs: [30], name: "Al-'Adiyat", arabic: "الْعَادِيَاتِ", ayahs: 11, type: "Makkiyah", meaning: "Kuda Perang yang Berlari Kencang" },
+            { number: 101, juzs: [30], name: "Al-Qari'ah", arabic: "الْقَارِعَةِ", ayahs: 11, type: "Makkiyah", meaning: "Hari Kiamat" },
+            { number: 102, juzs: [30], name: "At-Takatsur", arabic: "التَّكَاثُرِ", ayahs: 8, type: "Makkiyah", meaning: "Bermegah-megahan" },
+            { number: 103, juzs: [30], name: "Al-'Asr", arabic: "الْعَصْرِ", ayahs: 3, type: "Makkiyah", meaning: "Masa" },
+            { number: 104, juzs: [30], name: "Al-Humazah", arabic: "الْهُمَزَةِ", ayahs: 9, type: "Makkiyah", meaning: "Pengumpat" },
+            { number: 105, juzs: [30], name: "Al-Fil", arabic: "الْفِيلِ", ayahs: 5, type: "Makkiyah", meaning: "Gajah" },
+            { number: 106, juzs: [30], name: "Quraisy", arabic: "قُرَيْشٍ", ayahs: 4, type: "Makkiyah", meaning: "Suku Quraisy" },
+            { number: 107, juzs: [30], name: "Al-Ma'un", arabic: "الْمَاعُونِ", ayahs: 7, type: "Makkiyah", meaning: "Barang yang Berguna" },
+            { number: 108, juzs: [30], name: "Al-Kautsar", arabic: "الْكَوْثَرِ", ayahs: 3, type: "Makkiyah", meaning: "Nikmat yang Banyak" },
+            { number: 109, juzs: [30], name: "Al-Kafirun", arabic: "الْكَافِرُونَ", ayahs: 6, type: "Makkiyah", meaning: "Orang-orang Kafir" },
+            { number: 110, juzs: [30], name: "An-Nasr", arabic: "النَّصْرِ", ayahs: 3, type: "Madaniyah", meaning: "Pertolongan" },
+            { number: 111, juzs: [30], name: "Al-Lahab", arabic: "الْمَسَدِ", ayahs: 5, type: "Makkiyah", meaning: "Gejolak Api" },
+            { number: 112, juzs: [30], name: "Al-Ikhlas", arabic: "الْإِخْلَاصِ", ayahs: 4, type: "Makkiyah", meaning: "Ikhlas" },
+            { number: 113, juzs: [30], name: "Al-Falaq", arabic: "الْفَلَقِ", ayahs: 5, type: "Makkiyah", meaning: "Waktu Subuh" },
+            { number: 114, juzs: [30], name: "An-Nas", arabic: "النَّاسِ", ayahs: 6, type: "Makkiyah", meaning: "Manusia" }
+        ];
+
+        // Kumpulan kata pengecoh cadangan jika surat sangat pendek
+        const FALLBACK_DISTRACTORS = [
+            "ٱلْعَٰلَمِينَ", "ٱلرَّحْمَٰنِ", "ٱلرَّحِيمِ", "يَوْمِ", "ٱلدِّينِ", "ٱلْمُسْتَقِيمَ",
+            "ٱلْأَرْضِ", "ٱلسَّمَآءِ", "عَذَابٌ", "أَلِيمٌ", "غَفُورٌ", "رَحِيمٌ",
+            "ٱلْمُتَّقِينَ", "ٱلْكَٰفِرِينَ", "خَٰلِدِينَ", "فِيهَآ", "أَبَدًا", "ٱللَّهُ",
+            "عَلِيمٌ", "حَكِيمٌ", "بَصِيرٌ", "خَبِيرٌ", "ٱلْيَوْمَ", "ٱلْآخِرَةِ",
+            "جَنَّٰتٍ", "تَجْرِى", "مِن", "تَحْتِهَا", "ٱلْأَنْهَٰرُ", "فَٱعْلَمْ"
+        ];
+
+        // Konversi angka Latin ke angka Arab-Indic (١٢٣)
+        function toArabicDigits(num) {
+            const arabicNumbers = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+            return String(num).replace(/[0-9]/g, d => arabicNumbers[d]);
+        }
+
+        // Normalisasi huruf Arab (menghapus harakat, tatweel, & menyamakan alif washl) untuk mendeteksi Basmalah secara akurat
+        function normalizeArabicWord(word) {
+            return word
+                .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '') // Hapus harakat, dagger alif, tanda waqaf, tatweel
+                .replace(/[ٱأإآ]/g, 'ا') // Samakan semua variasi Alif
+                .replace(/ى/g, 'ي')
+                .trim();
+        }
+
+        // Helper untuk format tampilan label Juz surat (misal: "Juz 1–3" atau "Juz 30")
+        function formatSurahJuzLabel(juzs) {
+            if (!juzs || juzs.length === 0) return '';
+            if (juzs.length === 1) return `Juz ${juzs[0]}`;
+            return `Juz ${juzs[0]}–${juzs[juzs.length - 1]}`;
+        }
+
+        /**
+         * APLIKASI UTAMA MUROJAAH MUSHAF
+         */
+        const app = {
+            state: {
+                authMode: 'login', // 'login' | 'register'
+                currentUser: null, // Username yang sedang aktif login
+                usersDB: {},       // { [usernameLower]: { username, passwordHash, progress: { totalScore, completedSurahs } } }
+                juzFilter: 'all',
+                statusFilter: 'all',
+                granularity: 'word', // 'word' (Per Kata) | 'ayah' (Per Ayat)
+                selectedSurah: null,
+                sessionRange: { start: 1, end: 7, isFull: true },
+                surahCache: {}, // Cache respon API per nomor surat
+                ayahsData: [],  // Array objek ayat dalam rentang aktif
+                wordQueue: [],  // Daftar token (kata atau ayat utuh) yang harus ditebak berurutan
+                currentIndex: 0,
+                sessionScore: 0,
+                mistakesCount: 0,
+                hintUsedForCurrent: false,
+                fontSize: 'md',
+                soundEnabled: true,
+                progress: {
+                    totalScore: 0,
+                    completedSurahs: {} // { [surahNumber]: { bestScore, completedCount } }
+                }
+            },
+
+            // Inisialisasi Aplikasi
+            init() {
+                this.populateJuzSelect();
+                this.loadUsersDatabase();
+                this.checkActiveSession();
+            },
+
+            // Hash sederhana untuk menyimpan password secara aman di penyimpanan browser
+            hashPassword(rawPassword) {
+                let hash = 5381;
+                const salted = `mushaf_salt_${rawPassword}_2026`;
+                for (let i = 0; i < salted.length; i++) {
+                    hash = ((hash << 5) + hash) + salted.charCodeAt(i);
+                }
+                return 'h_' + (hash >>> 0).toString(16);
+            },
+
+            // Memuat seluruh database akun dari localStorage
+            loadUsersDatabase() {
+                try {
+                    const rawUsers = localStorage.getItem('murojaah_users_db_v1');
+                    if (rawUsers) {
+                        this.state.usersDB = JSON.parse(rawUsers) || {};
+                    }
+                    const savedSound = localStorage.getItem('murojaah_sound');
+                    if (savedSound !== null) {
+                        this.state.soundEnabled = savedSound === 'true';
+                        this.updateSoundIcon();
+                    }
+                } catch (e) {
+                    console.warn("Gagal membaca database akun:", e);
+                }
+            },
+
+            saveUsersDatabase() {
+                try {
+                    localStorage.setItem('murojaah_users_db_v1', JSON.stringify(this.state.usersDB));
+                } catch (e) {
+                    console.warn("Gagal menyimpan database akun:", e);
+                }
+            },
+
+            // Mengecek apakah ada sesi akun yang sedang aktif
+            checkActiveSession() {
+                const activeKey = localStorage.getItem('murojaah_active_user');
+                if (activeKey && this.state.usersDB[activeKey]) {
+                    this.loginSuccess(activeKey);
+                } else {
+                    this.showAuthView();
+                }
+            },
+
+            // Menampilkan halaman Login / Register
+            showAuthView() {
+                this.state.currentUser = null;
+                localStorage.removeItem('murojaah_active_user');
+
+                document.getElementById('user-badge-container').classList.add('hidden');
+                document.getElementById('user-badge-container').classList.remove('flex');
+                document.getElementById('view-dashboard').classList.add('hidden');
+                document.getElementById('view-game').classList.add('hidden');
+                document.getElementById('view-complete').classList.add('hidden');
+                document.getElementById('view-auth').classList.remove('hidden');
+
+                document.getElementById('global-score').textContent = '0';
+                document.getElementById('global-completed').textContent = '0/114';
+
+                this.renderSavedAccountsChips();
+            },
+
+            // Render chip username yang sudah ada agar mudah dipilih saat mau login
+            renderSavedAccountsChips() {
+                const keys = Object.keys(this.state.usersDB);
+                const box = document.getElementById('saved-accounts-box');
+                const list = document.getElementById('saved-accounts-list');
+                if (!box || !list) return;
+
+                if (keys.length === 0) {
+                    box.classList.add('hidden');
+                    return;
+                }
+
+                box.classList.remove('hidden');
+                list.innerHTML = keys.map(k => {
+                    const u = this.state.usersDB[k];
+                    const doneCount = Object.keys(u.progress?.completedSurahs || {}).length;
+                    return `
+                        <button type="button" onclick="app.prefillUsername('${u.username.replace(/'/g, "\\'")}')"
+                            class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 text-xs font-medium transition cursor-pointer">
+                            👤 ${u.username} <span class="text-[10px] text-emerald-700">(${doneCount}/114)</span>
+                        </button>
+                    `;
+                }).join('');
+            },
+
+            prefillUsername(username) {
+                this.switchAuthMode('login');
+                document.getElementById('auth-username').value = username;
+                document.getElementById('auth-password').focus();
+            },
+
+            // Ganti tab antara 'login' (Masuk) dan 'register' (Buat Akun Baru)
+            switchAuthMode(mode) {
+                this.state.authMode = mode;
+                const tabLogin = document.getElementById('auth-tab-login');
+                const tabRegister = document.getElementById('auth-tab-register');
+                const confirmWrap = document.getElementById('auth-confirm-wrapper');
+                const confirmInput = document.getElementById('auth-confirm-password');
+                const title = document.getElementById('auth-title');
+                const subtitle = document.getElementById('auth-subtitle');
+                const submitBtn = document.getElementById('auth-submit-btn');
+
+                this.hideAuthAlert();
+
+                if (mode === 'login') {
+                    tabLogin.className = "py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-emerald-900 shadow-xs transition cursor-pointer";
+                    tabRegister.className = "py-2 rounded-xl text-xs sm:text-sm font-semibold text-stone-600 hover:text-stone-900 transition cursor-pointer";
+                    confirmWrap.classList.add('hidden');
+                    confirmInput.required = false;
+                    title.textContent = "Masuk ke Akun Murojaah";
+                    subtitle.textContent = "Gunakan username dan password Anda untuk melanjutkan progres hafalan.";
+                    submitBtn.textContent = "Masuk & Lanjutkan Hafalan →";
+                } else {
+                    tabRegister.className = "py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-emerald-900 shadow-xs transition cursor-pointer";
+                    tabLogin.className = "py-2 rounded-xl text-xs sm:text-sm font-semibold text-stone-600 hover:text-stone-900 transition cursor-pointer";
+                    confirmWrap.classList.remove('hidden');
+                    confirmInput.required = true;
+                    title.textContent = "Buat Akun Baru";
+                    subtitle.textContent = "Cukup buat username dan password (tanpa email) untuk menyimpan progres pribadi Anda.";
+                    submitBtn.textContent = "Daftar & Mulai Murojaah →";
+                }
+            },
+
+            showAuthAlert(type, msg) {
+                const el = document.getElementById('auth-alert');
+                el.classList.remove('hidden', 'bg-rose-50', 'border-rose-300', 'text-rose-800', 'bg-emerald-50', 'border-emerald-300', 'text-emerald-900');
+                if (type === 'error') {
+                    el.classList.add('bg-rose-50', 'border-rose-300', 'text-rose-800');
+                } else {
+                    el.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-900');
+                }
+                el.textContent = msg;
+            },
+
+            hideAuthAlert() {
+                const el = document.getElementById('auth-alert');
+                if (el) el.classList.add('hidden');
+            },
+
+            // Proses Submit Form Login / Register
+            handleAuthSubmit(event) {
+                event.preventDefault();
+                const rawUsername = document.getElementById('auth-username').value.trim();
+                const password = document.getElementById('auth-password').value;
+                const confirmPassword = document.getElementById('auth-confirm-password').value;
+
+                // Validasi format username (huruf, angka, underscore, titik)
+                if (!/^[a-zA-Z0-9_.-]{3,24}$/.test(rawUsername)) {
+                    this.showAuthAlert('error', 'Username harus 3–24 karakter dan hanya boleh berisi huruf, angka, titik, atau garis bawah (_).');
+                    return;
+                }
+
+                if (password.length < 4) {
+                    this.showAuthAlert('error', 'Password minimal 4 karakter.');
+                    return;
+                }
+
+                const userKey = rawUsername.toLowerCase();
+
+                if (this.state.authMode === 'register') {
+                    if (this.state.usersDB[userKey]) {
+                        this.showAuthAlert('error', `Username "${rawUsername}" sudah terdaftar. Silakan pilih username lain atau masuk.`);
+                        return;
+                    }
+                    if (password !== confirmPassword) {
+                        this.showAuthAlert('error', 'Konfirmasi password tidak cocok dengan password Anda.');
+                        return;
+                    }
+
+                    // Buat akun baru dengan progres awal kosong
+                    this.state.usersDB[userKey] = {
+                        username: rawUsername,
+                        passwordHash: this.hashPassword(password),
+                        createdAt: new Date().toISOString(),
+                        progress: {
+                            totalScore: 0,
+                            completedSurahs: {}
+                        }
+                    };
+                    this.saveUsersDatabase();
+                    document.getElementById('auth-form').reset();
+                    this.loginSuccess(userKey);
+                } else {
+                    const account = this.state.usersDB[userKey];
+                    if (!account) {
+                        this.showAuthAlert('error', `Akun "${rawUsername}" tidak ditemukan. Silakan buat akun baru terlebih dahulu.`);
+                        return;
+                    }
+                    if (account.passwordHash !== this.hashPassword(password)) {
+                        this.showAuthAlert('error', 'Password yang Anda masukkan salah. Silakan coba lagi.');
+                        return;
+                    }
+                    document.getElementById('auth-form').reset();
+                    this.loginSuccess(userKey);
+                }
+            },
+
+            // Berhasil masuk ke akun pengguna
+            loginSuccess(userKey) {
+                const account = this.state.usersDB[userKey];
+                if (!account) return;
+
+                this.state.currentUser = userKey;
+                this.state.progress = {
+                    totalScore: account.progress?.totalScore || 0,
+                    completedSurahs: account.progress?.completedSurahs || {}
+                };
+
+                localStorage.setItem('murojaah_active_user', userKey);
+
+                // Tampilkan badge akun di header
+                const badge = document.getElementById('user-badge-container');
+                badge.classList.remove('hidden');
+                badge.classList.add('flex');
+                document.getElementById('header-username').textContent = account.username;
+                document.getElementById('user-avatar-initial').textContent = account.username.charAt(0).toUpperCase();
+
+                this.hideAuthAlert();
+                this.updateGlobalStats();
+                this.showDashboard();
+            },
+
+            // Keluar dari akun aktif
+            logoutUser() {
+                const player = document.getElementById('quran-audio-player');
+                if (player) player.pause();
+                this.saveProgress();
+                this.showAuthView();
+            },
+
+            // Mengatur pilihan metode penggalan ('word' atau 'ayah')
+            setGranularity(mode) {
+                this.state.granularity = mode;
+                const btnWord = document.getElementById('granularity-btn-word');
+                const btnAyah = document.getElementById('granularity-btn-ayah');
+                const chkWord = document.getElementById('granularity-check-word');
+                const chkAyah = document.getElementById('granularity-check-ayah');
+
+                if (mode === 'word') {
+                    btnWord.className = "p-3 rounded-2xl border-2 border-emerald-700 bg-emerald-50/80 text-left transition cursor-pointer";
+                    btnAyah.className = "p-3 rounded-2xl border-2 border-stone-200 bg-white hover:border-emerald-300 text-left transition cursor-pointer";
+                    chkWord.textContent = "●";
+                    chkWord.className = "text-emerald-700 text-xs font-bold";
+                    chkAyah.textContent = "○";
+                    chkAyah.className = "text-stone-300 text-xs font-bold";
+                } else {
+                    btnAyah.className = "p-3 rounded-2xl border-2 border-emerald-700 bg-emerald-50/80 text-left transition cursor-pointer";
+                    btnWord.className = "p-3 rounded-2xl border-2 border-stone-200 bg-white hover:border-emerald-300 text-left transition cursor-pointer";
+                    chkAyah.textContent = "●";
+                    chkAyah.className = "text-emerald-700 text-xs font-bold";
+                    chkWord.textContent = "○";
+                    chkWord.className = "text-stone-300 text-xs font-bold";
+                }
+            },
+
+            // Isi opsi dropdown Juz 1 - 30
+            populateJuzSelect() {
+                const select = document.getElementById('select-juz');
+                if (!select) return;
+                for (let j = 1; j <= 30; j++) {
+                    const opt = document.createElement('option');
+                    opt.value = String(j);
+                    opt.textContent = `Juz ${j}`;
+                    select.appendChild(opt);
+                }
+            },
+
+            // Memuat progres dari akun aktif
+            loadProgress() {
+                if (this.state.currentUser && this.state.usersDB[this.state.currentUser]) {
+                    const acc = this.state.usersDB[this.state.currentUser];
+                    this.state.progress = {
+                        totalScore: acc.progress?.totalScore || 0,
+                        completedSurahs: acc.progress?.completedSurahs || {}
+                    };
+                }
+            },
+
+            // Menyimpan progres khusus ke akun yang sedang login
+            saveProgress() {
+                if (!this.state.currentUser || !this.state.usersDB[this.state.currentUser]) return;
+                this.state.usersDB[this.state.currentUser].progress = {
+                    totalScore: this.state.progress.totalScore,
+                    completedSurahs: this.state.progress.completedSurahs
+                };
+                this.saveUsersDatabase();
+            },
+
+            // Perbarui header poin & jumlah surat selesai
+            updateGlobalStats() {
+                document.getElementById('global-score').textContent = this.state.progress.totalScore.toLocaleString('id-ID');
+                const completedCount = Object.keys(this.state.progress.completedSurahs).length;
+                document.getElementById('global-completed').textContent = `${completedCount}/114`;
+            },
+
+            // Toggle efek suara
+            toggleSound() {
+                this.state.soundEnabled = !this.state.soundEnabled;
+                localStorage.setItem('murojaah_sound', String(this.state.soundEnabled));
+                this.updateSoundIcon();
+            },
+
+            updateSoundIcon() {
+                const onIcon = document.getElementById('icon-sound-on');
+                const offIcon = document.getElementById('icon-sound-off');
+                if (this.state.soundEnabled) {
+                    onIcon.classList.remove('hidden');
+                    offIcon.classList.add('hidden');
+                } else {
+                    onIcon.classList.add('hidden');
+                    offIcon.classList.remove('hidden');
+                }
+            },
+
+            // Efek suara lembut menggunakan Tone.js
+            async playTone(type) {
+                if (!this.state.soundEnabled || typeof Tone === 'undefined') return;
+                try {
+                    if (Tone.context.state !== 'running') {
+                        await Tone.start();
+                    }
+                    const synth = new Tone.Synth({
+                        oscillator: { type: 'sine' },
+                        envelope: { attack: 0.01, decay: 0.15, sustain: 0.05, release: 0.2 }
+                    }).toDestination();
+                    synth.volume.value = -10;
+
+                    const now = Tone.now();
+                    if (type === 'correct') {
+                        synth.triggerAttackRelease('C5', '16n', now);
+                        synth.triggerAttackRelease('E5', '16n', now + 0.07);
+                    } else if (type === 'wrong') {
+                        synth.triggerAttackRelease('E3', '8n', now);
+                    } else if (type === 'complete') {
+                        synth.triggerAttackRelease('C5', '16n', now);
+                        synth.triggerAttackRelease('E5', '16n', now + 0.1);
+                        synth.triggerAttackRelease('G5', '8n', now + 0.2);
+                    }
+                } catch (e) {
+                    // Abaikan jika browser memblokir autoplay audio context
+                }
+            },
+
+            // Ganti Filter Juz ('all' atau 1..30)
+            setJuzFilter(juz) {
+                this.state.juzFilter = juz;
+                const tabAll = document.getElementById('tab-juz-all');
+                const selectJuz = document.getElementById('select-juz');
+
+                if (juz === 'all') {
+                    tabAll.className = "px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition bg-emerald-800 text-white shadow-sm";
+                    if (selectJuz) {
+                        selectJuz.className = "px-3.5 py-2.5 bg-white border border-stone-300 rounded-xl text-xs sm:text-sm font-semibold text-stone-700 focus:outline-none focus:ring-2 focus:ring-emerald-600 shadow-xs cursor-pointer";
+                        selectJuz.value = 'all';
+                    }
+                } else {
+                    tabAll.className = "px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition bg-white border border-stone-300 text-stone-700 hover:bg-stone-50";
+                    if (selectJuz) {
+                        selectJuz.className = "px-3.5 py-2.5 bg-emerald-800 border border-emerald-800 rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:ring-2 focus:ring-emerald-600 shadow-sm cursor-pointer";
+                        selectJuz.value = String(juz);
+                    }
+                }
+                this.renderSurahGrid();
+            },
+
+            // Ganti Filter Status ('all' | 'done' | 'todo')
+            setStatusFilter(status) {
+                this.state.statusFilter = status;
+                const btnAll = document.getElementById('status-filter-all');
+                const btnDone = document.getElementById('status-filter-done');
+                const btnTodo = document.getElementById('status-filter-todo');
+
+                btnAll.className = status === 'all'
+                    ? "px-3 py-2 rounded-xl border border-emerald-600 bg-emerald-50 text-emerald-900 font-semibold transition"
+                    : "px-3 py-2 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-stone-600 font-medium transition";
+                btnDone.className = status === 'done'
+                    ? "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-emerald-600 bg-emerald-50 text-emerald-900 font-semibold transition"
+                    : "inline-flex items-center gap-1.5 bg-white hover:bg-stone-50 px-3 py-2 rounded-xl border border-stone-200 text-stone-600 font-medium transition";
+                btnTodo.className = status === 'todo'
+                    ? "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-emerald-600 bg-emerald-50 text-emerald-900 font-semibold transition"
+                    : "inline-flex items-center gap-1.5 bg-white hover:bg-stone-50 px-3 py-2 rounded-xl border border-stone-200 text-stone-600 font-medium transition";
+
+                this.renderSurahGrid();
+            },
+
+            // Render Daftar Kartu Surat
+            renderSurahGrid() {
+                const grid = document.getElementById('surah-grid');
+                const keyword = document.getElementById('search-surah').value.trim().toLowerCase();
+
+                const filtered = SURAH_LIST.filter(s => {
+                    const isDone = Boolean(this.state.progress.completedSurahs[s.number]);
+                    const matchJuz = keyword || this.state.juzFilter === 'all' ? true : s.juzs.includes(this.state.juzFilter);
+                    const matchKeyword = !keyword ||
+                        s.name.toLowerCase().includes(keyword) ||
+                        s.meaning.toLowerCase().includes(keyword) ||
+                        String(s.number) === keyword;
+                    const matchStatus = this.state.statusFilter === 'all'
+                        ? true
+                        : (this.state.statusFilter === 'done' ? isDone : !isDone);
+                    return matchJuz && matchKeyword && matchStatus;
+                });
+
+                if (filtered.length === 0) {
+                    grid.innerHTML = `
+                        <div class="col-span-full bg-white rounded-2xl p-8 text-center border border-stone-200 text-stone-500 text-sm">
+                            Tidak ada surat yang sesuai dengan filter atau pencarian saat ini.
+                        </div>
+                    `;
+                    return;
+                }
+
+                grid.innerHTML = filtered.map(surah => {
+                    const record = this.state.progress.completedSurahs[surah.number];
+                    const isDone = Boolean(record);
+                    const juzText = formatSurahJuzLabel(surah.juzs);
+                    return `
+                        <div onclick="app.openSetupModal(${surah.number})"
+                            class="bg-white hover:bg-emerald-50/40 rounded-2xl p-4 border ${isDone ? 'border-emerald-300' : 'border-stone-200'} shadow-xs hover:shadow-md transition cursor-pointer flex items-center justify-between group">
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-11 h-11 rounded-xl ${isDone ? 'bg-emerald-700 text-white' : 'bg-stone-100 text-stone-700 group-hover:bg-emerald-100 group-hover:text-emerald-800'} font-bold text-sm flex items-center justify-center transition shrink-0">
+                                    ${surah.number}
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <h3 class="font-bold text-stone-800 text-base group-hover:text-emerald-900">${surah.name}</h3>
+                                        ${isDone ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">✓ Selesai</span>` : ''}
+                                    </div>
+                                    <p class="text-xs text-stone-500 mt-0.5">${surah.meaning} • ${surah.ayahs} Ayat (${juzText})</p>
+                                    ${isDone ? `<p class="text-[11px] text-amber-700 font-medium mt-0.5">Skor Terbaik: ${record.bestScore} poin</p>` : ''}
+                                </div>
+                            </div>
+                            <div class="font-quran text-2xl text-emerald-900/90 group-hover:scale-105 transition pl-2">
+                                ${surah.arabic}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            },
+
+            // Buka Modal Pilihan Mode Latihan (Penuh / Per Bagian)
+            openSetupModal(surahNumber) {
+                const surah = SURAH_LIST.find(s => s.number === surahNumber);
+                if (!surah) return;
+                this.state.selectedSurah = surah;
+
+                document.getElementById('setup-juz-badge').textContent = `${formatSurahJuzLabel(surah.juzs)} • Surat ke-${surah.number}`;
+                document.getElementById('setup-surah-title').textContent = `Surat ${surah.name}`;
+                document.getElementById('setup-surah-meta').textContent = `${surah.ayahs} Ayat • ${surah.type} • "${surah.meaning}"`;
+                document.getElementById('setup-full-desc').textContent = `Ayat 1 sampai ${surah.ayahs} (${surah.ayahs} ayat penuh)`;
+
+                const partsContainer = document.getElementById('setup-parts-container');
+                const partsList = document.getElementById('setup-parts-list');
+
+                // Jika surat memiliki lebih dari 15 ayat, sediakan opsi pemecahan per ~15 ayat (setara halaman mushaf)
+                if (surah.ayahs > 15) {
+                    partsContainer.classList.remove('hidden');
+                    const chunkSize = 15;
+                    let buttonsHtml = '';
+                    let partNum = 1;
+                    for (let start = 1; start <= surah.ayahs; start += chunkSize) {
+                        const end = Math.min(start + chunkSize - 1, surah.ayahs);
+                        buttonsHtml += `
+                            <button onclick="app.startSurahSession('part', ${start}, ${end})"
+                                class="p-2.5 rounded-xl border border-stone-200 hover:border-emerald-600 hover:bg-emerald-50 text-left transition">
+                                <div class="text-xs font-bold text-stone-800">Bagian ${partNum}</div>
+                                <div class="text-[11px] text-stone-500">Ayat ${start} – ${end}</div>
+                            </button>
+                        `;
+                        partNum++;
+                    }
+                    partsList.innerHTML = buttonsHtml;
+                } else {
+                    partsContainer.classList.add('hidden');
+                }
+
+                const modal = document.getElementById('modal-session-setup');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            },
+
+            closeSetupModal() {
+                const modal = document.getElementById('modal-session-setup');
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            },
+
+            // Mulai Sesi Permainan
+            async startSurahSession(mode, startAyah = 1, endAyah = null) {
+                const surah = this.state.selectedSurah;
+                if (!surah) return;
+
+                const finalEnd = mode === 'full' ? surah.ayahs : endAyah;
+                this.state.sessionRange = {
+                    start: startAyah,
+                    end: finalEnd,
+                    isFull: mode === 'full'
+                };
+
+                this.closeSetupModal();
+
+                // Pindah Tampilan ke Arena Game
+                document.getElementById('view-dashboard').classList.add('hidden');
+                document.getElementById('view-complete').classList.add('hidden');
+                document.getElementById('view-game').classList.remove('hidden');
+
+                // Set Header Info
+                document.getElementById('game-surah-name').textContent = surah.name;
+                document.getElementById('game-range-badge').textContent = `Ayat ${startAyah}–${finalEnd}`;
+                document.getElementById('mushaf-juz-label').textContent = formatSurahJuzLabel(surah.juzs);
+                document.getElementById('mushaf-arabic-title').textContent = surah.arabic;
+                document.getElementById('mushaf-ayah-count').textContent = `${surah.ayahs} Ayat`;
+
+                // Tampilkan Basmalah di header mushaf untuk semua surat kecuali Al-Fatihah (ayat 1 adalah basmalah) & At-Taubah
+                const basmalahEl = document.getElementById('mushaf-basmalah');
+                if (surah.number !== 9 && surah.number !== 1) {
+                    basmalahEl.classList.remove('hidden');
+                } else {
+                    basmalahEl.classList.add('hidden');
+                }
+
+                // Reset UI Mushaf
+                document.getElementById('mushaf-loading').classList.remove('hidden');
+                document.getElementById('mushaf-error').classList.add('hidden');
+                document.getElementById('mushaf-content-wrapper').classList.add('hidden');
+                document.getElementById('word-options-grid').innerHTML = '';
+
+                await this.fetchAndPrepareSurah(surah.number);
+            },
+
+            retryFetchSurah() {
+                if (this.state.selectedSurah) {
+                    this.startSurahSession(
+                        this.state.sessionRange.isFull ? 'full' : 'part',
+                        this.state.sessionRange.start,
+                        this.state.sessionRange.end
+                    );
+                }
+            },
+
+            // Ambil data surat dari API alquran.cloud (edisi quran-uthmani)
+            async fetchAndPrepareSurah(surahNumber) {
+                try {
+                    let ayahsRaw = this.state.surahCache[surahNumber];
+                    if (!ayahsRaw) {
+                        const response = await fetch(`https://api.alquran.cloud/v1/surah/${surahNumber}/quran-uthmani`);
+                        if (!response.ok) throw new Error("Server tidak merespons dengan baik.");
+                        const json = await response.json();
+                        if (json.code !== 200 || !json.data || !json.data.ayahs) {
+                            throw new Error("Format data Al-Qur'an tidak valid.");
+                        }
+                        ayahsRaw = json.data.ayahs;
+                        this.state.surahCache[surahNumber] = ayahsRaw;
+                    }
+
+                    // Filter ayat sesuai rentang yang dipilih pengguna
+                    const { start, end } = this.state.sessionRange;
+                    const selectedAyahs = ayahsRaw.filter(a => a.numberInSurah >= start && a.numberInSurah <= end);
+
+                    // Tokenisasi kata per ayat
+                    this.buildWordQueue(selectedAyahs, surahNumber);
+
+                    // Tampilkan Lembar Mushaf & Mulai Pertanyaan Pertama
+                    document.getElementById('mushaf-loading').classList.add('hidden');
+                    document.getElementById('mushaf-content-wrapper').classList.remove('hidden');
+
+                    this.state.currentIndex = 0;
+                    this.state.sessionScore = 0;
+                    this.state.mistakesCount = 0;
+                    this.state.hintUsedForCurrent = false;
+
+                    document.getElementById('session-score').textContent = '0';
+                    document.getElementById('mushaf-ayah-container').innerHTML = `
+                        <span id="mushaf-cursor" class="inline-block w-2.5 h-6 bg-emerald-600/40 rounded-xs animate-pulse align-middle mx-1"></span>
+                    `;
+
+                    this.resetFeedbackBanner();
+                    this.renderCurrentStep();
+
+                } catch (error) {
+                    document.getElementById('mushaf-loading').classList.add('hidden');
+                    document.getElementById('mushaf-error').classList.remove('hidden');
+                    document.getElementById('mushaf-error-msg').textContent = error.message || "Gagal mengambil data surat.";
+                }
+            },
+
+            /**
+             * Memecah teks setiap ayat menjadi unit yang ditebak (Per Kata atau Per Ayat).
+             * Menghapus 4 kata Basmalah di awal ayat 1 untuk seluruh surat kecuali Al-Fatihah (1) dan At-Taubah (9)
+             * menggunakan normalisasi harakat agar semua variasi Unicode API Uthmani terdeteksi sempurna.
+             */
+            buildWordQueue(ayahs, surahNumber) {
+                const queue = [];
+                const waqafMarks = ['ۛ', 'ۖ', 'ۗ', 'ۘ', 'ۙ', 'ۚ', 'ۜ', '۩'];
+                const basmalahTarget = ['بسم', 'الله', 'الرحمن', 'الرحيم'];
+                const isAyahMode = this.state.granularity === 'ayah';
+
+                ayahs.forEach(ayah => {
+                    const cleanText = ayah.text.trim();
+                    const rawTokens = cleanText.split(/\s+/).filter(Boolean);
+                    const mergedTokens = [];
+
+                    rawTokens.forEach(tok => {
+                        if (waqafMarks.includes(tok) && mergedTokens.length > 0) {
+                            mergedTokens[mergedTokens.length - 1] += ' ' + tok;
+                        } else {
+                            mergedTokens.push(tok);
+                        }
+                    });
+
+                    // Hapus lafaz Basmalah di awal ayat 1 untuk surat selain Al-Fatihah (1) dan At-Taubah (9)
+                    if (ayah.numberInSurah === 1 && surahNumber !== 1 && surahNumber !== 9 && mergedTokens.length > 4) {
+                        const firstFourNormalized = mergedTokens.slice(0, 4).map(normalizeArabicWord);
+                        const isBasmalahPrefix = basmalahTarget.every((word, idx) => firstFourNormalized[idx] === word);
+                        if (isBasmalahPrefix) {
+                            mergedTokens.splice(0, 4);
+                        }
+                    }
+
+                    if (isAyahMode) {
+                        const ayahCleanWithoutBasmalah = mergedTokens.join(' ');
+                        queue.push({
+                            word: ayahCleanWithoutBasmalah,
+                            ayahNumberInSurah: ayah.numberInSurah,
+                            globalAyahNumber: ayah.number,
+                            isEndOfAyah: true
+                        });
+                    } else {
+                        mergedTokens.forEach((word, idx) => {
+                            queue.push({
+                                word: word,
+                                ayahNumberInSurah: ayah.numberInSurah,
+                                globalAyahNumber: ayah.number,
+                                isEndOfAyah: idx === mergedTokens.length - 1
+                            });
+                        });
+                    }
+                });
+
+                this.state.wordQueue = queue;
+            },
+
+            // Render status saat ini & 4 tombol opsi kata / ayat
+            renderCurrentStep() {
+                const { wordQueue, currentIndex, sessionRange, granularity } = this.state;
+                const isAyahMode = granularity === 'ayah';
+
+                // Cek apakah seluruh item sudah selesai
+                if (currentIndex >= wordQueue.length) {
+                    this.handleSessionComplete();
+                    return;
+                }
+
+                const currentItem = wordQueue[currentIndex];
+                this.state.hintUsedForCurrent = false;
+
+                // Update indikator progres
+                const pct = Math.round((currentIndex / wordQueue.length) * 100);
+                document.getElementById('game-progress-bar').style.width = `${pct}%`;
+                document.getElementById('game-progress-text').textContent =
+                    `Ayat ${currentItem.ayahNumberInSurah} dari ${sessionRange.end} (${isAyahMode ? 'Mode Per Ayat' : 'Mode Per Kata'}) • ${pct}% selesai`;
+                document.getElementById('current-ayah-indicator').textContent = isAyahMode
+                    ? `Pilih Lanjutan Ayat ke-${currentItem.ayahNumberInSurah}`
+                    : `Menyusun Ayat ke-${currentItem.ayahNumberInSurah}`;
+
+                // Buat 4 pilihan (1 benar + 3 pengecoh)
+                const options = this.generateWordOptions(currentItem.word);
+                const grid = document.getElementById('word-options-grid');
+
+                // Pada mode Per Ayat, gunakan 1 kolom agar ayat panjang tampil utuh, rapi, dan mudah dibaca
+                grid.className = isAyahMode
+                    ? "grid grid-cols-1 gap-2.5"
+                    : "grid grid-cols-1 sm:grid-cols-2 gap-3";
+
+                const btnTypography = isAyahMode
+                    ? "text-xl sm:text-2xl leading-relaxed text-right px-5 py-3.5"
+                    : "text-2xl sm:text-3xl text-center px-5 py-3.5";
+
+                grid.innerHTML = options.map(optWord => `
+                    <button type="button"
+                        data-word="${optWord.replace(/"/g, '&quot;')}"
+                        onclick="app.handleWordChoice(this)"
+                        class="option-word-btn w-full rounded-2xl bg-parchment-50 hover:bg-emerald-50 active:scale-[0.99] border-2 border-stone-200 hover:border-emerald-600 text-stone-900 font-quran ${btnTypography} shadow-xs transition-all duration-150 cursor-pointer select-none">
+                        ${optWord}
+                    </button>
+                `).join('');
+            },
+
+            // Menghasilkan 4 opsi unik (1 jawaban benar + 3 pengecoh cerdas dari surat yang sama/cadangan)
+            generateWordOptions(correctWord) {
+                const isAyahMode = this.state.granularity === 'ayah';
+                const pool = new Set();
+                this.state.wordQueue.forEach(item => {
+                    if (item.word !== correctWord) {
+                        pool.add(item.word);
+                    }
+                });
+
+                let poolArray = Array.from(pool);
+                // Jika unit unik dalam surat pendek < 3, tambahkan pengecoh cadangan yang sesuai mode
+                if (poolArray.length < 3) {
+                    if (isAyahMode) {
+                        const fallbackAyahs = [
+                            "ذَٰلِكَ ٱلْكِتَٰبُ لَا رَيْبَ ۛ فِيهِ ۛ هُدًى لِّلْمُتَّقِينَ",
+                            "إِنَّا أَعْطَيْنَٰكَ ٱلْكَوْثَرَ",
+                            "قُلْ هُوَ ٱللَّهُ أَحَدٌ",
+                            "وَالْعَصْرِ إِنَّ الْإِنْسَانَ لَفِي خُسْرٍ"
+                        ];
+                        fallbackAyahs.forEach(a => {
+                            if (a !== correctWord && !pool.has(a)) poolArray.push(a);
+                        });
+                    } else {
+                        FALLBACK_DISTRACTORS.forEach(w => {
+                            if (w !== correctWord && !pool.has(w)) {
+                                poolArray.push(w);
+                            }
+                        });
+                    }
+                }
+
+                // Acak pool pengecoh
+                for (let i = poolArray.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [poolArray[i], poolArray[j]] = [poolArray[j], poolArray[i]];
+                }
+
+                const distractors = poolArray.slice(0, 3);
+                const combined = [correctWord, ...distractors];
+
+                // Acak posisi 4 tombol
+                for (let i = combined.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [combined[i], combined[j]] = [combined[j], combined[i]];
+                }
+
+                return combined;
+            },
+
+            // Handler ketika pengguna menekan salah satu tombol potongan kata / ayat
+            handleWordChoice(buttonEl) {
+                const chosenWord = buttonEl.getAttribute('data-word');
+                const currentItem = this.state.wordQueue[this.state.currentIndex];
+                if (!currentItem) return;
+
+                const isAyahMode = this.state.granularity === 'ayah';
+
+                if (chosenWord === currentItem.word) {
+                    // JAWABAN BENAR
+                    this.playTone('correct');
+                    const basePoints = isAyahMode ? 25 : 10;
+                    const pointsEarned = this.state.hintUsedForCurrent ? Math.ceil(basePoints / 2) : basePoints;
+                    this.state.sessionScore += pointsEarned;
+                    document.getElementById('session-score').textContent = this.state.sessionScore;
+                    this.showFloatingPoints(`+${pointsEarned}`);
+
+                    // Tambahkan kata/ayat ke Lembar Mushaf
+                    this.appendWordToMushaf(currentItem);
+
+                    // Reset feedback ke positif
+                    this.setFeedback('success', currentItem.isEndOfAyah
+                        ? `MasyaAllah! Ayat ke-${currentItem.ayahNumberInSurah} lengkap. Lanjut ke ayat berikutnya.`
+                        : 'Tepat! Lanjutkan potongan kata berikutnya.');
+
+                    this.state.currentIndex++;
+                    this.renderCurrentStep();
+                } else {
+                    // JAWABAN SALAH -> Beri warning lembut & kesempatan mencoba lagi
+                    this.playTone('wrong');
+                    this.state.mistakesCount++;
+
+                    buttonEl.classList.remove('bg-parchment-50', 'border-stone-200', 'hover:bg-emerald-50');
+                    buttonEl.classList.add('bg-rose-50', 'border-rose-400', 'text-rose-800', 'animate-shake');
+                    buttonEl.disabled = true;
+
+                    setTimeout(() => {
+                        buttonEl.classList.remove('animate-shake');
+                    }, 450);
+
+                    this.setFeedback('warning', isAyahMode
+                        ? 'Kurang tepat! Coba ingat kembali bunyi ayat berikutnya dan pilih opsi lain.'
+                        : 'Kurang tepat! Coba ingat kembali sambungan ayatnya dan pilih kata lain.');
+                }
+            },
+
+            // Menyisipkan kata/ayat yang benar ke Lembar Mushaf dengan tata letak Rasm Utsmani
+            appendWordToMushaf(item) {
+                const container = document.getElementById('mushaf-ayah-container');
+                const cursor = document.getElementById('mushaf-cursor');
+
+                const wordSpan = document.createElement('span');
+                wordSpan.className = 'word-pop inline';
+                wordSpan.textContent = item.word + ' ';
+                container.insertBefore(wordSpan, cursor);
+
+                // Jika akhir ayat, tambahkan ornamen nomor ayat bulat khas Mushaf Utsmani
+                if (item.isEndOfAyah) {
+                    const badge = document.createElement('span');
+                    badge.className = 'ayah-badge word-pop';
+                    badge.textContent = toArabicDigits(item.ayahNumberInSurah);
+                    container.insertBefore(badge, cursor);
+                }
+
+                // Auto-scroll lembut mengikuti baris terbaru
+                container.scrollTo({
+                    top: container.scrollHeight,
+                    behavior: 'smooth'
+                });
+            },
+
+            // Animasi singkat +10 poin
+            showFloatingPoints(text) {
+                const anchor = document.getElementById('score-animation-anchor');
+                const el = document.createElement('span');
+                el.className = 'score-float font-bold text-xs text-emerald-600 bg-emerald-100 px-1.5 py-0.5 rounded-md shadow-xs';
+                el.textContent = text;
+                anchor.appendChild(el);
+                setTimeout(() => el.remove(), 850);
+            },
+
+            // Mengatur pesan warning / informasi
+            setFeedback(type, message) {
+                const banner = document.getElementById('feedback-banner');
+                const icon = document.getElementById('feedback-icon');
+                const text = document.getElementById('feedback-text');
+
+                banner.className = 'min-h-[44px] flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl border text-sm transition-all ';
+                if (type === 'warning') {
+                    banner.className += 'bg-rose-50 border-rose-300 text-rose-800';
+                    icon.textContent = '⚠️';
+                    text.className = 'font-semibold text-rose-800 text-xs sm:text-sm';
+                } else if (type === 'success') {
+                    banner.className += 'bg-emerald-50 border-emerald-300 text-emerald-900';
+                    icon.textContent = '✅';
+                    text.className = 'font-medium text-emerald-900 text-xs sm:text-sm';
+                } else {
+                    banner.className += 'bg-white border-stone-200 text-stone-600';
+                    icon.textContent = '💡';
+                    text.className = 'font-medium text-stone-600 text-xs sm:text-sm';
+                }
+                text.textContent = message;
+            },
+
+            resetFeedbackBanner() {
+                const isAyahMode = this.state.granularity === 'ayah';
+                this.setFeedback('info', isAyahMode
+                    ? 'Pilih lanjutan ayat yang tepat di bawah ini.'
+                    : 'Pilih potongan kata lanjutan ayat yang tepat di bawah ini.');
+            },
+
+            // Fitur Bantuan: Intip Petunjuk (menyorot tombol yang benar)
+            useHint() {
+                const currentItem = this.state.wordQueue[this.state.currentIndex];
+                if (!currentItem) return;
+
+                const isAyahMode = this.state.granularity === 'ayah';
+                const hintPoints = isAyahMode ? 13 : 5;
+                this.state.hintUsedForCurrent = true;
+                const buttons = document.querySelectorAll('.option-word-btn');
+                buttons.forEach(btn => {
+                    if (btn.getAttribute('data-word') === currentItem.word) {
+                        btn.classList.remove('bg-parchment-50', 'border-stone-200');
+                        btn.classList.add('bg-amber-100', 'border-amber-500', 'ring-2', 'ring-amber-300');
+                    }
+                });
+                this.setFeedback('info', `Petunjuk aktif: Pilihan yang disorot kuning adalah kelanjutan yang benar (+${hintPoints} poin).`);
+            },
+
+            // Fitur Bantuan: Putar Audio Murattal Ayat yang sedang disusun (Alafasy CDN)
+            playCurrentAyahAudio() {
+                const currentItem = this.state.wordQueue[this.state.currentIndex];
+                if (!currentItem) return;
+
+                const player = document.getElementById('quran-audio-player');
+                const btn = document.getElementById('btn-audio-ayah');
+                const audioUrl = `https://cdn.islamic.network/quran/audio/128/ar.alafasy/${currentItem.globalAyahNumber}.mp3`;
+
+                btn.classList.add('opacity-70');
+                player.src = audioUrl;
+                player.play()
+                    .then(() => {
+                        this.setFeedback('info', `Memutar audio murattal Ayat ke-${currentItem.ayahNumberInSurah}...`);
+                    })
+                    .catch(() => {
+                        this.setFeedback('warning', 'Audio murattal tidak dapat diputar saat ini.');
+                    })
+                    .finally(() => {
+                        btn.classList.remove('opacity-70');
+                    });
+            },
+
+            // Mengatur ukuran huruf Arab pada mushaf
+            setArabicFontSize(size) {
+                this.state.fontSize = size;
+                const container = document.getElementById('mushaf-ayah-container');
+                container.classList.remove('font-arab-sm', 'font-arab-md', 'font-arab-lg');
+                container.classList.add(`font-arab-${size}`);
+
+                ['sm', 'md', 'lg'].forEach(s => {
+                    const btn = document.getElementById(`font-btn-${s}`);
+                    if (s === size) {
+                        btn.className = "px-2.5 py-1 text-sm font-bold rounded-lg bg-white text-emerald-800 shadow-xs";
+                    } else {
+                        btn.className = "px-2 py-1 text-xs font-bold rounded-lg text-stone-600 hover:text-stone-900";
+                    }
+                });
+            },
+
+            // Ketika Seluruh Kata dalam Surat/Bagian Selesai
+            handleSessionComplete() {
+                this.playTone('complete');
+                document.getElementById('game-progress-bar').style.width = '100%';
+
+                const surah = this.state.selectedSurah;
+                const { sessionScore, mistakesCount, wordQueue, sessionRange } = this.state;
+
+                // Hitung Akurasi
+                const totalAttempts = wordQueue.length + mistakesCount;
+                const accuracy = totalAttempts > 0 ? Math.round((wordQueue.length / totalAttempts) * 100) : 100;
+
+                // Simpan Progres ke LocalStorage
+                this.state.progress.totalScore += sessionScore;
+                const prevRecord = this.state.progress.completedSurahs[surah.number];
+                this.state.progress.completedSurahs[surah.number] = {
+                    bestScore: prevRecord ? Math.max(prevRecord.bestScore, sessionScore) : sessionScore,
+                    completedCount: (prevRecord ? prevRecord.completedCount : 0) + 1
+                };
+                this.saveProgress();
+                this.updateGlobalStats();
+
+                // Tampilkan Layar Selesai
+                setTimeout(() => {
+                    document.getElementById('view-game').classList.add('hidden');
+                    document.getElementById('view-complete').classList.remove('hidden');
+
+                    const rangeText = sessionRange.isFull
+                        ? `Surat ${surah.name}`
+                        : `Surat ${surah.name} (Ayat ${sessionRange.start}–${sessionRange.end})`;
+
+                    document.getElementById('complete-title').textContent = `Alhamdulillah, ${rangeText} Selesai!`;
+                    document.getElementById('complete-score').textContent = `+${sessionScore}`;
+                    document.getElementById('complete-accuracy').textContent = `${accuracy}%`;
+                    document.getElementById('complete-mistakes').textContent = `${mistakesCount}x`;
+
+                    // Sembunyikan tombol lanjut jika sudah di surat terakhir (An-Nas 114)
+                    const nextBtn = document.getElementById('btn-next-surah');
+                    if (surah.number >= 114 && sessionRange.isFull) {
+                        nextBtn.classList.add('hidden');
+                    } else {
+                        nextBtn.classList.remove('hidden');
+                    }
+                }, 450);
+            },
+
+            replayCurrentSession() {
+                const { isFull, start, end } = this.state.sessionRange;
+                this.startSurahSession(isFull ? 'full' : 'part', start, end);
+            },
+
+            startNextSurah() {
+                const surah = this.state.selectedSurah;
+                const { isFull, end } = this.state.sessionRange;
+
+                // Jika sedang mode per bagian dan masih ada bagian berikutnya di surat yang sama
+                if (!isFull && end < surah.ayahs) {
+                    const nextStart = end + 1;
+                    const nextEnd = Math.min(nextStart + 14, surah.ayahs);
+                    this.startSurahSession('part', nextStart, nextEnd);
+                    return;
+                }
+
+                // Pindah ke nomor surat berikutnya
+                const nextSurah = SURAH_LIST.find(s => s.number === surah.number + 1);
+                if (nextSurah) {
+                    this.state.selectedSurah = nextSurah;
+                    this.startSurahSession('full');
+                } else {
+                    this.showDashboard();
+                }
+            },
+
+            confirmBackToDashboard() {
+                const player = document.getElementById('quran-audio-player');
+                player.pause();
+                this.showDashboard();
+            },
+
+            showDashboard() {
+                if (!this.state.currentUser) {
+                    this.showAuthView();
+                    return;
+                }
+                document.getElementById('view-auth').classList.add('hidden');
+                document.getElementById('view-game').classList.add('hidden');
+                document.getElementById('view-complete').classList.add('hidden');
+                document.getElementById('view-dashboard').classList.remove('hidden');
+                this.renderSurahGrid();
+            }
+        };
+
+        // Ekspos ke global window agar selalu terbaca oleh atribut onclick di HTML
+        window.app = app;
+
+        // Jalankan aplikasi setelah halaman siap
+        window.addEventListener('DOMContentLoaded', () => {
+            app.init();
+        });
+    </script>
+</body>
+</html>
